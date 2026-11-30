@@ -47,7 +47,7 @@ class CausalSelfAttention(nn.Module):
         if self.kv_cache_enabled==True:
             print("in cache mode")
             if len(self.kv_cache)>0:
-                embeddings=embeddings[:,-1,:].unsqueeze(0) #taking the latest embedding | shape: [B,d_model]
+                embeddings=embeddings[:,-1:,:] #taking the latest embedding | shape: [B,d_model]
                 """ASSERTIONS DECODE INPUT SHAPE => [B,1,d_model]"""
                 assert embeddings.shape[0]==batch_size
                 assert embeddings.shape[1]==1

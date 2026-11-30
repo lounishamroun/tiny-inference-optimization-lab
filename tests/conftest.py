@@ -1,5 +1,4 @@
 import pytest
-
 from src.tiny_transformer import block
 from src.tiny_transformer.config  import GPT2CustomConfig 
 import src
@@ -87,7 +86,7 @@ def conf():
 
 @pytest.fixture(scope="session")
 def custom_block(device,conf,reference_model):
-    custom_block=block.TinyDecoderBlock(conf,layer_idx=0).to(device)
+    custom_block=block.TinyDecoderBlock(conf,kv_cache_enabled=False,layer_idx=0).to(device)
     GPT2WeightLoader(reference_model=reference_model,custom_model=None,single_block=custom_block).cp_block_level_params(layer_idx=0)
     custom_block.eval()
     return custom_block
@@ -95,7 +94,7 @@ def custom_block(device,conf,reference_model):
 
 @pytest.fixture(scope="session")
 def custom_model(conf, reference_model,device):
-    model = src.tiny_transformer.block.TinyModel(conf).to(device)
+    model = block.TinyModel(conf,kv_cache_enabled=False).to(device)
 
     loader = GPT2WeightLoader(
         reference_model=reference_model,

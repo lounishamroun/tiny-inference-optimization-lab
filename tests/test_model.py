@@ -189,3 +189,26 @@ def test_full_model_parity(
         rtol=1e-4,
         atol=1e-4,
     )
+    
+def test_full_model_parity_kv_cache_enabled(custom_model_kv_cache_enabled,reference_model,input_ids):
+    reference_model.eval()
+    custom_model_kv_cache_enabled.eval()
+
+    expected = reference_model(
+        input_ids=input_ids,
+        use_cache=False,
+    ).logits
+
+    actual = custom_model_kv_cache_enabled(input_ids)
+
+    diff = (actual - expected).abs()
+
+    print("max abs diff:", diff.max().item())
+    print("mean abs diff:", diff.mean().item())
+
+    torch.testing.assert_close(
+        actual,
+        expected,
+        rtol=1e-4,
+        atol=1e-4,
+    )

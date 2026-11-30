@@ -108,6 +108,22 @@ def custom_model(conf, reference_model,device):
 
     return model
 
+
+@pytest.fixture(scope="session")
+def custom_model_kv_cache_enabled(conf, reference_model,device):
+    model = block.TinyModel(conf,kv_cache_enabled=True).to(device)
+
+    loader = GPT2WeightLoader(
+        reference_model=reference_model,
+        custom_model=model,
+        single_block=None,
+    )
+
+    loader.transfer_all()
+
+    model.eval()
+
+    return model
     
 
 @pytest.fixture(scope="session")

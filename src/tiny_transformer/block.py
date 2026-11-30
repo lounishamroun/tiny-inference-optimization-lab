@@ -93,8 +93,8 @@ class CausalSelfAttention(nn.Module):
                 print(f"Q shape is :{Q.shape}")
                 loaded_k_cache,loaded_v_cache=self.kv_cache["k"],self.kv_cache["v"]
                 print(f'K shape:{K.shape} vs loaded k shape: {loaded_k_cache.shape}')
-                K=torch.cat((K,loaded_k_cache),dim=1)
-                V=torch.cat((V,loaded_v_cache),dim=1) 
+                K=torch.cat((loaded_k_cache,K),dim=1)
+                V=torch.cat((loaded_v_cache,V),dim=1) 
                 assert K.shape==V.shape
                 assert K.shape[1]==1+loaded_k_cache.shape[1], f"K shape is {K.shape[1]} | Expected shape to be: {1+loaded_k_cache.shape[1]}"
             # Let t being the entire generated sequence [B, H, t-1, t-1] 

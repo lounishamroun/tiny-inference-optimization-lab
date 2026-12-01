@@ -42,49 +42,84 @@ class CausalSelfAttention(nn.Module):
             V shaped [B, T, H, Dh],
         ]
         """
-        total_seq_length=seq_length
         
         """ Unified projection """
         if self.kv_cache_enabled==True:
-
+            print("in cache mode")
             if len(self.kv_cache)>0:
                 embeddings=embeddings[:,-1:,:] #taking the latest embedding | shape: [B,d_model]
                 """ASSERTIONS DECODE INPUT SHAPE => [B,1,d_model]"""
                 assert embeddings.shape[0]==batch_size
                 assert embeddings.shape[1]==1
                 assert embeddings.shape[2]==self.d_model
-                seq_length=1
+                self.kv_cache["decode"]=True
+            else:
+                self.kv_cache["decode"]=False
     
         qkv=self.qkv_proj(embeddings)  #[batch_size,seq_length,d_model] @ [d_model,3*d_model] => Each token has it's QKV weighted matrices.
-    
+        
+        print(f'qkv shape: {qkv.shape} reshape to B,T,3,d_model')
+        print(f'seq len:{seq_length}')
 
-
-        qkv=torch.reshape(qkv, (batch_size,seq_length,3,self.d_model))
+        if self.kv_cache_enabled==True:
+            print("in cache mode")
+            if self.kv_cache["decode"]==True:
+                qkv=torch.reshape(qkv, (batch_size,1,3,self.d_model))
+            else:                   
+                qkv=torch.reshape(qkv, (batch_size,seq_length,3,self.d_model))
+        else:
+            qkv=torch.reshape(qkv, (batch_size,seq_length,3,self.d_model))
         #e.g: torch.Size([1, 7, 3 , 768]) for a sequence containing 7 tokens with merged model dimension (3 used to facilitate Q,K,V split).
         """ Q,K,V projections """
         
         K,V=qkv[:,:,1,:],qkv[:,:,2,:]
         
         if self.kv_cache_enabled==True:
-            if len(self.kv_cache)>0:
+            print("in cache mode")
+            if self.kv_cache["decode"]==True:
                 Q=qkv[:,-1:,0,:]
+                print(f"Q shape after taking last logit:{Q.shape}")
             else:
                 Q=qkv[:,:,0,:]
         else:
             Q=qkv[:,:,0,:]
             
+        
+        
+        """HANDLING CACHE""" 
+        if self.kv_cache_enabled==True:
+            print("in cache mode")
+            if self.kv_cache["decode"]==True:
+                print(f"Q shape is :{Q.shape}")
+                loaded_k_cache,loaded_v_cache=self.kv_cache["k"],self.kv_cache["v"]
+                print(f'K shape:{K.shape} vs loaded k shape: {loaded_k_cache.shape}')
+                K=torch.cat((loaded_k_cache,K),dim=1)
+                V=torch.cat((loaded_v_cache,V),dim=1) 
+                assert K.shape==V.shape
+                assert K.shape[1]==1+loaded_k_cache.shape[1], f"K shape is {K.shape[1]} | Expected shape to be: {1+loaded_k_cache.shape[1]}"
+            # Let t being the entire generated sequence [B, H, t-1, t-1] 
+            # [B, H, t-1 + T=1, t-1 + T=1]
+            self.kv_cache["k"],self.kv_cache["v"]=K,V
             
         proj_reshape=[]
         
         """ Assertions """
         assert self.n_heads*self.head_dim==self.d_model,f"Can't reshape model dimension, model dimension = {self.n_heads*self.head_dim} => n_head x head_dim must be equal to d_model"
         
-
+        if self.kv_cache_enabled==True:
+            print("in cache mode")
+            if self.kv_cache["decode"]==True:
+                multi_head_Q=torch.reshape(Q,(batch_size,1,self.n_heads,self.head_dim))
+                proj_reshape.append(multi_head_Q) 
+            else:
+                multi_head_Q=torch.reshape(Q,(batch_size,seq_length,self.n_heads,self.head_dim))
+                proj_reshape.append(multi_head_Q) 
+        else:
+            multi_head_Q=torch.reshape(Q,(batch_size,seq_length,self.n_heads,self.head_dim))
+            proj_reshape.append(multi_head_Q) 
         
-        multi_head_Q=torch.reshape(Q,(batch_size,seq_length,self.n_heads,self.head_dim))
-        proj_reshape.append(multi_head_Q) 
-    
-        multi_head_K=torch.reshape(K,(batch_size,seq_length,self.n_heads,self.head_dim)) 
+        
+        multi_head_K=torch.reshape(K,(batch_size,seq_length,self.n_heads,self.head_dim))
         proj_reshape.append(multi_head_K) 
         multi_head_V=torch.reshape(V,(batch_size,seq_length,self.n_heads,self.head_dim))
         proj_reshape.append(multi_head_V)
@@ -115,32 +150,23 @@ class CausalSelfAttention(nn.Module):
 
 
         """ Multi-Head Assertions """
- 
-        if len(self.kv_cache)>0:
-            assert mh_Q.shape == torch.Size([batch_size, self.n_heads, 1, self.head_dim]),f"Q Shape is :{mh_Q.shape}"
-            assert mh_K.shape == torch.Size([batch_size, self.n_heads, 1, self.head_dim])
-            assert mh_V.shape == torch.Size([batch_size, self.n_heads, 1, self.head_dim])
-        else:
-            assert mh_Q.shape == torch.Size([batch_size, self.n_heads, seq_length , self.head_dim])
-            assert mh_K.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
-            assert mh_V.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
-
-
-        """HANDLING CACHE""" 
         if self.kv_cache_enabled==True:
-            if len(self.kv_cache)>0:
-                loaded_k_cache,loaded_v_cache=self.kv_cache["k"],self.kv_cache["v"]
-                mh_K=torch.cat((loaded_k_cache,mh_K),dim=2)
-                mh_V=torch.cat((loaded_v_cache,mh_V),dim=2) 
-                assert mh_K.shape==mh_V.shape
-                assert mh_K.shape[2]==1+loaded_k_cache.shape[2], f"K shape is {mh_K.shape[2]} | Expected shape to be: {1+loaded_k_cache.shape[2]}"
-            # Let t being the entire generated sequence [B, H, t-1, t-1] 
-            # [B, H, t-1 + T=1, t-1 + T=1]
-            self.kv_cache["k"],self.kv_cache["v"]=mh_K,mh_V
+            if self.kv_cache["decode"]==True:
+                assert mh_Q.shape == torch.Size([batch_size, self.n_heads, 1, self.head_dim])
+            else:
+                assert mh_Q.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
+        else:
+            assert mh_Q.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
+        assert mh_K.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
+        assert mh_V.shape == torch.Size([batch_size, self.n_heads, seq_length, self.head_dim])
+        print(f'enabled cache :{self.kv_cache_enabled}')
+        
         
         """ Attention Score """
         # Attention scores: [B, H, T, Dh] @ [B, H, Dh, T] -> [B, H, T, T]
+        print(f"Q:{mh_Q.shape},K transpoed:{mh_K.transpose(-2, -1).shape}")
         scores = mh_Q @ mh_K.transpose(-2, -1)
+        print(scores.shape)
 
         """ Attention Assertions """
         
@@ -259,6 +285,7 @@ class TinyDecoderBlock(nn.Module):
         
     def forward(self,embeddings):
         """Computing Attention | Contract : [B,T,d_model] => Instance => [B,T,d_model] """
+        print(f"layer{self.layer_id}")
         pre_attention_residual=embeddings
         embeddings=self.layer_norm_1(embeddings)
         attention=self.attention(embeddings=embeddings)

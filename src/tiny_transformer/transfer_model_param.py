@@ -45,18 +45,18 @@ class GPT2WeightLoader():
             """Attention"""
             
             if self.single_block is not None:
-                self.single_block.attention.qkv_proj.weight.copy_(qkv_proj_wgt.T) #keep the same identity
-                self.single_block.attention.qkv_proj.bias.copy_(qkv_proj_bias) 
+                self.single_block.attention_module.qkv_proj.weight.copy_(qkv_proj_wgt.T) #keep the same identity
+                self.single_block.attention_module.qkv_proj.bias.copy_(qkv_proj_bias) 
                 
-                self.single_block.attention.final_projection.weight.copy_(qkv_final_proj_wgt.T)
-                self.single_block.attention.final_projection.bias.copy_(qkv_final_proj_bias)
+                self.single_block.attention_module.final_projection.weight.copy_(qkv_final_proj_wgt.T)
+                self.single_block.attention_module.final_projection.bias.copy_(qkv_final_proj_bias)
         
             else:
-                self.custom_model.h[layer_idx].attention.qkv_proj.weight.copy_(qkv_proj_wgt.T) #keep the same identity
-                self.custom_model.h[layer_idx].attention.qkv_proj.bias.copy_(qkv_proj_bias) 
+                self.custom_model.h[layer_idx].attention_module.qkv_proj.weight.copy_(qkv_proj_wgt.T) #keep the same identity
+                self.custom_model.h[layer_idx].attention_module.qkv_proj.bias.copy_(qkv_proj_bias) 
                 
-                self.custom_model.h[layer_idx].attention.final_projection.weight.copy_(qkv_final_proj_wgt.T)
-                self.custom_model.h[layer_idx].attention.final_projection.bias.copy_(qkv_final_proj_bias)
+                self.custom_model.h[layer_idx].attention_module.final_projection.weight.copy_(qkv_final_proj_wgt.T)
+                self.custom_model.h[layer_idx].attention_module.final_projection.bias.copy_(qkv_final_proj_bias)
 
             """FeedForward"""
             if self.single_block is not None:

@@ -134,6 +134,6 @@ def custom_attention_output(reference_input_embeddings,custom_block,reference_bl
                 reference_input_embeddings
             )
 
-        custom_attention=custom_block.attention(normalized_input)
+        custom_attention=custom_block.attention_module(normalized_input)
         
     return custom_attention

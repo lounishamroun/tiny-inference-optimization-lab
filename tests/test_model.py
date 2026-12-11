@@ -8,23 +8,23 @@ def test_all_parameters_match(custom_model, reference_model, conf):
 
         """Attention - QKV projection"""
         assert torch.allclose(
-            custom_model.h[layer_idx].attention.qkv_proj.weight,
+            custom_model.h[layer_idx].attention_module.qkv_proj.weight,
             reference_model.transformer.h[layer_idx].attn.c_attn.weight.T
         ), f"Layer {layer_idx}: QKV projection weight mismatch"
 
         assert torch.allclose(
-            custom_model.h[layer_idx].attention.qkv_proj.bias,
+            custom_model.h[layer_idx].attention_module.qkv_proj.bias,
             reference_model.transformer.h[layer_idx].attn.c_attn.bias
         ), f"Layer {layer_idx}: QKV projection bias mismatch"
 
         """Attention - Final projection"""
         assert torch.allclose(
-            custom_model.h[layer_idx].attention.final_projection.weight,
+            custom_model.h[layer_idx].attention_module.final_projection.weight,
             reference_model.transformer.h[layer_idx].attn.c_proj.weight.T
         ), f"Layer {layer_idx}: attention final projection weight mismatch"
 
         assert torch.allclose(
-            custom_model.h[layer_idx].attention.final_projection.bias,
+            custom_model.h[layer_idx].attention_module.final_projection.bias,
             reference_model.transformer.h[layer_idx].attn.c_proj.bias
         ), f"Layer {layer_idx}: attention final projection bias mismatch"
 

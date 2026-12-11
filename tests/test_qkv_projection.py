@@ -17,8 +17,8 @@ class TestAttention():
         src_init_proj_weights=reference_model.transformer.h[0].attn.c_attn.weight
         src_init_proj_bias=reference_model.transformer.h[0].attn.c_attn.bias
 
-        cus_init_proj_weights=custom_block.attention.qkv_proj.weight
-        cus_init_proj_bias=custom_block.attention.qkv_proj.bias
+        cus_init_proj_weights=custom_block.attention_module.qkv_proj.weight
+        cus_init_proj_bias=custom_block.attention_module.qkv_proj.bias
     
         assert torch.allclose(src_init_proj_weights.T,cus_init_proj_weights)
         assert torch.allclose(src_init_proj_bias,cus_init_proj_bias)
@@ -39,7 +39,7 @@ class TestAttention():
                 normalized_input
             )
 
-            actual_qkv = custom_block.attention.qkv_proj(
+            actual_qkv = custom_block.attention_module.qkv_proj(
                 normalized_input
             )
         assert expected_qkv.shape == actual_qkv.shape #torch.Size([batch_size, seq_length, d_model*3])
@@ -59,7 +59,7 @@ class TestAttention():
         
         with torch.inference_mode():
             normalized_input = reference_block.ln_1(reference_input_embeddings)
-            mQ,mK,mV=custom_block.attention._qkv_projection_helper(embeddings=normalized_input,batch_size=batch_size,seq_length=seq_length)
+            mQ,mK,mV=custom_block.attention_module._qkv_projection_helper(embeddings=normalized_input,batch_size=batch_size,seq_length=seq_length)
             mQ=mQ.movedim(1,2)
             mK=mK.movedim(1,2)
             mV=mV.movedim(1,2)
@@ -96,7 +96,7 @@ class TestAttention():
                 normalized_input
             )[0]
 
-            actual_attention = custom_block.attention(
+            actual_attention = custom_block.attention_module(
                 normalized_input
             )
 

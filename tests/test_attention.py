@@ -13,8 +13,8 @@ class TestAttention:
             reference_model.transformer.h[0].attn.c_attn.bias
         )
 
-        cus_init_proj_weights = custom_block.attention.qkv_proj.weight
-        cus_init_proj_bias = custom_block.attention.qkv_proj.bias
+        cus_init_proj_weights = custom_block.attention_module.qkv_proj.weight
+        cus_init_proj_bias = custom_block.attention_module.qkv_proj.bias
 
         torch.testing.assert_close(
             cus_init_proj_weights,
@@ -46,7 +46,7 @@ class TestAttention:
             normalized_input
         )
 
-        actual_qkv = custom_block.attention.qkv_proj(
+        actual_qkv = custom_block.attention_module.qkv_proj(
             normalized_input
         )
 
@@ -75,7 +75,7 @@ class TestAttention:
         )
 
         mQ, mK, mV = (
-            custom_block.attention._qkv_projection_helper(
+            custom_block.attention_module._qkv_projection_helper(
                 embeddings=normalized_input,
                 batch_size=batch_size,
                 seq_length=seq_length,
@@ -188,7 +188,7 @@ class TestAttention:
 
         batch_size, seq_length, _ = reference_input_embeddings.shape
 
-        Q, K, _ = custom_block.attention._qkv_projection_helper(
+        Q, K, _ = custom_block.attention_module._qkv_projection_helper(
             embeddings=reference_input_embeddings,
             batch_size=batch_size,
             seq_length=seq_length,
@@ -198,7 +198,7 @@ class TestAttention:
         K = K.movedim(1, 2)
 
         scores = Q @ K.transpose(-2, -1)
-        scores = scores / (custom_block.attention.head_dim ** 0.5)
+        scores = scores / (custom_block.attention_module.head_dim ** 0.5)
 
         mask = torch.triu(
             torch.ones(

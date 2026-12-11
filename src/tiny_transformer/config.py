@@ -16,6 +16,7 @@ class GPT2CustomConfig:
         self.initializer_range = 0.02
         self.activation=NewGELUActivation()
         self.context_length = 1024
+        self.eos_token_id=50256
         
 
 

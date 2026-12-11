@@ -50,6 +50,7 @@ class CausalSelfAttention(nn.Module):
         """ Unified projection """
         if self.kv_cache_enabled==True:
             #print("in cache mode")
+            
             if len(self.kv_cache)>0:
                 embeddings=embeddings[:,-1:,:] #taking the latest embedding | shape: [B,d_model]
                 """ASSERTIONS DECODE INPUT SHAPE => [B,1,d_model]"""
